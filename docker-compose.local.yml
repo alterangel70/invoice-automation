@@ -1,0 +1,27 @@
+services:
+  n8n:
+    image: n8nio/n8n:latest
+    ports:
+      - "5678:5678"
+    env_file:
+      - ./n8n/.env
+    volumes:
+      - ./n8n/n8n-data:/home/node/.n8n
+    restart: unless-stopped
+    depends_on:
+      - extractor
+      - ollama
+
+  extractor:
+    build: ./extractor
+    ports:
+      - "8020:8020"
+    restart: unless-stopped
+
+  ollama:
+    image: ollama/ollama:latest
+    ports:
+      - "11434:11434"
+    volumes:
+      - ./ollama/ollama-data:/root/.ollama
+    restart: unless-stopped
