@@ -3,8 +3,7 @@ FROM python:3.11-slim
 
 WORKDIR /app
 
-# Optional: OCR dependencies (depending on which backend you use).
-# If you plan to use Tesseract CLI OCR, install it.
+# OCR dependencies TB define, maybe Tesseract CLI OCR
 # RUN apt-get update && apt-get install -y tesseract-ocr && rm -rf /var/lib/apt/lists/*
 
 COPY requirements.txt .
