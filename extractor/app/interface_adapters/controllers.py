@@ -37,11 +37,7 @@ async def health_check():
     return {"status": "healthy"}
 
 
-# Invoice extraction endpoints
-
-@router.post(
-    "/api/v1/extract",
-
+# Dependency injection functions
 
 def get_extract_use_case() -> ExtractInvoiceTextUseCase:
     """Dependency injection for ExtractInvoiceTextUseCase"""

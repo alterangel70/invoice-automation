@@ -1,15 +1,25 @@
-
 FROM python:3.11-slim
 
 WORKDIR /app
 
-# OCR dependencies TB define, maybe Tesseract CLI OCR
-# RUN apt-get update && apt-get install -y tesseract-ocr && rm -rf /var/lib/apt/lists/*
+# Install system dependencies for Docling (image processing, PDF handling)
+RUN apt-get update && apt-get install -y \
+    tesseract-ocr \
+    libgl1 \
+    libglib2.0-0 \
+    libsm6 \
+    libxext6 \
+    libxrender-dev \
+    libgomp1 \
+    libxcb1 \
+    && rm -rf /var/lib/apt/lists/*
 
+# Install Python dependencies
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY app ./app
+# Copy the entire application
+COPY app/ ./app/
 
 EXPOSE 8020
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8020"]
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8020", "--reload"]

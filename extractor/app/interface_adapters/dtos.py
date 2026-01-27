@@ -10,9 +10,9 @@ class InvoiceUploadResponse(BaseModel):
     """Response for single invoice upload"""
     invoice_id: str
     filename: str
-    extracted_text: str
-    extracted_markdatetimen: str
-    processed_at: str
+    extracted_text: Optional[str] = None
+    extracted_markdown: Optional[str] = None
+    processed_at: datetime
     metadata: Optional[dict] = None
     
     class Config:
