@@ -17,6 +17,10 @@ services:
     ports:
       - "8020:8020"
     restart: unless-stopped
+    depends_on:
+      - seq
+    environment:
+      - SEQ_URL=http://seq:5341
 
   ollama:
     image: ollama/ollama:latest
@@ -24,4 +28,12 @@ services:
       - "11434:11434"
     volumes:
       - ./ollama/ollama-data:/root/.ollama
+    restart: unless-stopped
+
+  seq:
+    image: datalust/seq:2023.4
+    ports:
+      - "5341:80"
+    environment:
+      - ACCEPT_EULA=Y
     restart: unless-stopped

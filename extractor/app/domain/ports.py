@@ -2,7 +2,7 @@
 Domain ports - Interfaces for external dependencies
 """
 from abc import ABC, abstractmethod
-from typing import List
+from typing import List, Any, Dict, Optional
 from .entities import Invoice, ExtractionResult
 
 
@@ -35,4 +35,25 @@ class IDocumentExtractor(ABC): # ABC == Abstract Base Class
         Returns:
             List of ExtractionResult
         """
+        pass
+
+
+class ILogger(ABC):
+    """
+    Port for structured logging service
+    """
+    
+    @abstractmethod
+    def info(self, message: str, **context: Any) -> None:
+        """Log informational message with structured context"""
+        pass
+    
+    @abstractmethod
+    def error(self, message: str, error: Optional[Exception] = None, **context: Any) -> None:
+        """Log error message with exception and structured context"""
+        pass
+    
+    @abstractmethod
+    def warning(self, message: str, **context: Any) -> None:
+        """Log warning message with structured context"""
         pass

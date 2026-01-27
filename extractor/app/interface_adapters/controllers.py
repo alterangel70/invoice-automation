@@ -42,15 +42,31 @@ async def health_check():
 def get_extract_use_case() -> ExtractInvoiceTextUseCase:
     """Dependency injection for ExtractInvoiceTextUseCase"""
     from ..infrastructure.docling_adapter import DoclingExtractor
+    from ..infrastructure.seq_logger import SeqLogger
+    
     extractor = DoclingExtractor(enable_ocr=True)
-    return ExtractInvoiceTextUseCase(extractor)
+    logger = SeqLogger(
+        seq_url="http://seq:5341",
+        level="INFO",
+        app_name="invoice-extractor",
+        fallback_to_console=True
+    )
+    return ExtractInvoiceTextUseCase(extractor, logger)
 
 
 def get_batch_extract_use_case() -> ExtractBatchInvoicesUseCase:
     """Dependency injection for ExtractBatchInvoicesUseCase"""
     from ..infrastructure.docling_adapter import DoclingExtractor
+    from ..infrastructure.seq_logger import SeqLogger
+    
     extractor = DoclingExtractor(enable_ocr=True)
-    return ExtractBatchInvoicesUseCase(extractor)
+    logger = SeqLogger(
+        seq_url="http://seq:5341",
+        level="INFO",
+        app_name="invoice-extractor",
+        fallback_to_console=True
+    )
+    return ExtractBatchInvoicesUseCase(extractor, logger)
 
 
 @router.post(

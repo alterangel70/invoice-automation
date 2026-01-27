@@ -2,6 +2,7 @@
 Docling adapter - Implements IDocumentExtractor using Docling library
 """
 import tempfile
+import warnings
 from pathlib import Path
 from typing import List
 from datetime import datetime
@@ -14,6 +15,9 @@ from docling.datamodel.pipeline_options import PdfPipelineOptions
 from ..domain.entities import Invoice, ExtractionResult
 from ..domain.ports import IDocumentExtractor
 from ..domain.exceptions import ExtractionException, UnsupportedFormatException
+
+# Suppress deprecation warnings from docling_core
+warnings.filterwarnings("ignore", message=".*strict_text.*", category=DeprecationWarning)
 
 
 class DoclingExtractor(IDocumentExtractor):
