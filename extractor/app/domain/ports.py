@@ -57,3 +57,24 @@ class ILogger(ABC):
     def warning(self, message: str, **context: Any) -> None:
         """Log warning message with structured context"""
         pass
+
+
+class IMetrics(ABC):
+    """
+    Port for metrics collection service
+    """
+    
+    @abstractmethod
+    def increment_counter(self, name: str, value: float = 1.0, labels: Optional[Dict[str, str]] = None) -> None:
+        """Increment a counter metric"""
+        pass
+    
+    @abstractmethod
+    def record_histogram(self, name: str, value: float, labels: Optional[Dict[str, str]] = None) -> None:
+        """Record a value in a histogram metric"""
+        pass
+    
+    @abstractmethod
+    def set_gauge(self, name: str, value: float, labels: Optional[Dict[str, str]] = None) -> None:
+        """Set a gauge metric to a specific value"""
+        pass

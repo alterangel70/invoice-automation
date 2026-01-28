@@ -6,6 +6,8 @@ import time
 import uuid
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from prometheus_client import make_asgi_app
+from prometheus_fastapi_instrumentator import Instrumentator
 
 from ...interface_adapters.controllers import router
 from ..seq_logger import SeqLogger
@@ -24,6 +26,10 @@ async def log_requests(request: Request, call_next):
     """
     Middleware to log all HTTP requests with timing
     """
+    # Skip logging for Prometheus metrics endpoints to avoid noise
+    if request.url.path in ["/metrics", "/metrics-auto", "/metrics/"]:
+        return await call_next(request)
+    
     request_id = str(uuid.uuid4())
     start_time = time.time()
     
@@ -94,6 +100,13 @@ def create_app() -> FastAPI:
     
     # Register all routes from interface adapters
     app.include_router(router)
+    
+    # Prometheus metrics endpoint
+    metrics_app = make_asgi_app()
+    app.mount("/metrics", metrics_app)
+    
+    # Auto-instrument HTTP metrics
+    Instrumentator().instrument(app).expose(app, include_in_schema=False, endpoint="/metrics-auto")
     
     logger.info("FastAPI application created successfully")
     

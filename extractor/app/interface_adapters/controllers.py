@@ -43,6 +43,7 @@ def get_extract_use_case() -> ExtractInvoiceTextUseCase:
     """Dependency injection for ExtractInvoiceTextUseCase"""
     from ..infrastructure.docling_adapter import DoclingExtractor
     from ..infrastructure.seq_logger import SeqLogger
+    from ..infrastructure.observability.prometheus_adapter import PrometheusMetrics
     
     extractor = DoclingExtractor(enable_ocr=True)
     logger = SeqLogger(
@@ -51,13 +52,15 @@ def get_extract_use_case() -> ExtractInvoiceTextUseCase:
         app_name="invoice-extractor",
         fallback_to_console=True
     )
-    return ExtractInvoiceTextUseCase(extractor, logger)
+    metrics = PrometheusMetrics()
+    return ExtractInvoiceTextUseCase(extractor, logger, metrics)
 
 
 def get_batch_extract_use_case() -> ExtractBatchInvoicesUseCase:
     """Dependency injection for ExtractBatchInvoicesUseCase"""
     from ..infrastructure.docling_adapter import DoclingExtractor
     from ..infrastructure.seq_logger import SeqLogger
+    from ..infrastructure.observability.prometheus_adapter import PrometheusMetrics
     
     extractor = DoclingExtractor(enable_ocr=True)
     logger = SeqLogger(
@@ -66,7 +69,8 @@ def get_batch_extract_use_case() -> ExtractBatchInvoicesUseCase:
         app_name="invoice-extractor",
         fallback_to_console=True
     )
-    return ExtractBatchInvoicesUseCase(extractor, logger)
+    metrics = PrometheusMetrics()
+    return ExtractBatchInvoicesUseCase(extractor, logger, metrics)
 
 
 @router.post(

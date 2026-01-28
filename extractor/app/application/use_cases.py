@@ -4,7 +4,7 @@ Use Cases - Application business logic
 import time
 from typing import List
 from ..domain.entities import Invoice, ExtractionResult
-from ..domain.ports import IDocumentExtractor, ILogger
+from ..domain.ports import IDocumentExtractor, ILogger, IMetrics
 from ..domain.exceptions import InvalidInvoiceException, ExtractionException
 
 
@@ -13,9 +13,10 @@ class ExtractInvoiceTextUseCase:
     Use case for extracting text from a single invoice
     """
     
-    def __init__(self, document_extractor: IDocumentExtractor, logger: ILogger):
+    def __init__(self, document_extractor: IDocumentExtractor, logger: ILogger, metrics: IMetrics):
         self.document_extractor = document_extractor
         self.logger = logger
+        self.metrics = metrics
     
     async def execute(self, invoice: Invoice) -> ExtractionResult:
         """
@@ -54,11 +55,34 @@ class ExtractInvoiceTextUseCase:
             filename=invoice.filename
         )
         
+        # Track active extractions
+        self.metrics.set_gauge("active_extractions", 1)
+        
+        # Record invoice size
+        self.metrics.record_histogram(
+            "invoice_size_bytes",
+            len(invoice.raw_content),
+            {"content_type": invoice.content_type}
+        )
+        
         try:
             result = await self.document_extractor.extract(invoice)
             invoice.mark_as_processed(result.extracted_text, result.extracted_markdown)
             
             duration = time.time() - start_time
+            
+            # Record success metrics
+            self.metrics.increment_counter(
+                "invoices_extracted_total",
+                labels={"status": "success", "content_type": invoice.content_type}
+            )
+            self.metrics.record_histogram(
+                "extraction_duration_seconds",
+                duration,
+                {"content_type": invoice.content_type}
+            )
+            self.metrics.set_gauge("last_extraction_timestamp", time.time())
+            
             self.logger.info(
                 "Invoice extraction completed",
                 invoice_id=str(invoice.id),
@@ -68,6 +92,13 @@ class ExtractInvoiceTextUseCase:
             return result
         except Exception as e:
             duration = time.time() - start_time
+            
+            # Record error metrics
+            self.metrics.increment_counter(
+                "invoices_extracted_total",
+                labels={"status": "error", "content_type": invoice.content_type}
+            )
+            
             self.logger.error(
                 "Invoice extraction failed",
                 error=e,
@@ -76,6 +107,9 @@ class ExtractInvoiceTextUseCase:
                 duration_seconds=round(duration, 3)
             )
             raise ExtractionException(f"Failed to extract text from invoice: {str(e)}")
+        finally:
+            # Decrement active extractions
+            self.metrics.set_gauge("active_extractions", 0)
 
 
 class ExtractBatchInvoicesUseCase:
@@ -83,9 +117,10 @@ class ExtractBatchInvoicesUseCase:
     Use case for extracting text from multiple invoices
     """
     
-    def __init__(self, document_extractor: IDocumentExtractor, logger: ILogger):
+    def __init__(self, document_extractor: IDocumentExtractor, logger: ILogger, metrics: IMetrics):
         self.document_extractor = document_extractor
         self.logger = logger
+        self.metrics = metrics
     
     async def execute(self, invoices: List[Invoice]) -> List[ExtractionResult]:
         """
@@ -122,6 +157,13 @@ class ExtractBatchInvoicesUseCase:
                 invoice.mark_as_processed(result.extracted_text, result.extracted_markdown)
             
             duration = time.time() - start_time
+            
+            # Record batch success metrics
+            self.metrics.increment_counter(
+                "batch_extractions_total",
+                labels={"status": "success"}
+            )
+            
             self.logger.info(
                 "Batch extraction completed",
                 invoice_count=len(invoices),
@@ -130,6 +172,13 @@ class ExtractBatchInvoicesUseCase:
             return results
         except Exception as e:
             duration = time.time() - start_time
+            
+            # Record batch error metrics
+            self.metrics.increment_counter(
+                "batch_extractions_total",
+                labels={"status": "error"}
+            )
+            
             self.logger.error(
                 "Batch extraction failed",
                 error=e,

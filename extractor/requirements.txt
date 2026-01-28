@@ -4,3 +4,5 @@ uvicorn[standard]==0.34.0
 python-multipart==0.0.20
 docling
 seqlog==0.3.28
+prometheus-client==0.21.1
+prometheus-fastapi-instrumentator==7.0.0
