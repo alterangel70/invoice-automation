@@ -1,87 +1,137 @@
 # Invoice Extractor Service
 
-API service for extracting text from invoice documents using Docling library.
+FastAPI service for extracting text from invoice documents using Docling with OCR support.
 
 ## Architecture
 
-This project follows **Clean Architecture** principles with the following layers:
+Built with **Clean Architecture** (4 layers):
 
 ```
 app/
-├── domain/              # Business entities and rules
-│   ├── entities.py      # Invoice, ExtractionResult entities
-│   ├── ports.py         # IDocumentExtractor interface
-│   └── exceptions.py    # Domain exceptions
+├── domain/                    # Business entities and interfaces
+│   ├── entities.py            # Invoice, ExtractionResult
+│   ├── ports.py               # IDocumentExtractor, ILogger, IMetrics
+│   └── exceptions.py          # Domain exceptions
 │
-├── application/         # Use cases (business logic)
-│   └── use_cases.py     # ExtractInvoiceTextUseCase, ExtractBatchInvoicesUseCase
+├── application/               # Use cases (business logic)
+│   └── use_cases.py           # Extract single/batch invoices
 │
-├── infrastructure/      # External adapters and implementations
-│   └── docling_adapter.py  # Docling implementation of IDocumentExtractor
+├── infrastructure/            # External implementations
+│   ├── docling_adapter.py     # Docling OCR integration
+│   ├── seq_logger.py          # SEQ structured logging
+│   ├── observability/
+│   │   └── prometheus_adapter.py  # Prometheus metrics
+│   └── web/
+│       └── app.py             # FastAPI factory
 │
-├── interface_adapters/  # Controllers and DTOs
-│   ├── controllers.py   # FastAPI routes
-│   └── dtos.py         # Request/Response models
+├── interface_adapters/        # HTTP layer
+│   ├── controllers.py         # API endpoints
+│   └── dtos.py                # Request/Response models
 │
-└── main.py             # Application entry point
+└── main.py                    # Entry point
 ```
+
+## Tech Stack
+
+- **Framework**: FastAPI 0.115.6 + Uvicorn
+- **Extraction**: Docling 2.70.0 (with Tesseract OCR)
+- **Logging**: SEQ 2023.4 (structured logs)
+- **Metrics**: Prometheus 2.48.0
+- **Container**: Docker + Docker Compose
 
 ## API Endpoints
 
-### Single Invoice Extraction
-```
-POST /api/v1/extract
-```
-Upload a single PDF invoice and extract its text content.
+### `POST /api/v1/extract`
+Extract text from a single invoice PDF.
 
-**Request:**
-- `file`: PDF file (multipart/form-data)
+**Request**: `multipart/form-data` with `file` field  
+**Response**: JSON with extracted text, markdown, and metadata
 
-**Response:**
-```json
-{
-  "invoice_id": "uuid",
-  "filename": "invoice_001.pdf",
-  "extracted_text": "Plain text content...",
-  "extracted_markdown": "# Markdown content...",
-  "processed_at": "2026-01-23T10:30:00",
-  "metadata": {
-    "content_type": "application/pdf",
-    "ocr_enabled": true
-  }
-}
-```
+### `POST /api/v1/extract-batch`
+Extract text from multiple invoices in parallel.
 
-### Batch Invoice Extraction
-```
-POST /api/v1/extract-batch
-```
-Upload multiple PDF invoices and extract their text content.
+**Request**: `multipart/form-data` with multiple `files`  
+**Response**: JSON array of extraction results
 
-**Request:**
-- `files`: Array of PDF files (multipart/form-data)
+### `GET /health`
+Health check endpoint.
 
-**Response:**
-```json
-{
-  "total_processed": 2,
-  "results": [
-    {
-      "invoice_id": "uuid",
-      "filename": "invoice_001.pdf",
-      "extracted_text": "...",
-      "extracted_markdown": "...",
-      "processed_at": "2026-01-23T10:30:00"
-    }
-  ]
-}
-```
+### `GET /metrics`
+Prometheus metrics endpoint (scraped every 15s).
 
-## Running the Service
+### `GET /docs`
+Interactive API documentation (Swagger UI).
 
-### With Docker Compose
+## Quick Start
+
 ```bash
-docker-compose -f docker-compose.local.yml up extractor
+# Start all services
+docker-compose -f docker-compose.local.yml up -d --build
+
+# Check service health
+curl http://localhost:8020/health
+
+# Extract invoice
+curl -X POST http://localhost:8020/api/v1/extract \
+  -F "file=@invoice.pdf"
+```
+
+## Service URLs
+
+- **API**: http://localhost:8020
+- **Swagger UI**: http://localhost:8020/docs
+- **SEQ Logs**: http://localhost:5341
+- **Prometheus**: http://localhost:9090
+- **n8n**: http://localhost:5678
+- **Ollama**: http://localhost:11434
+
+## Observability
+
+### Structured Logging (SEQ)
+All requests, extractions, and errors are logged to SEQ with structured fields:
+- Request ID, method, path, duration
+- Invoice ID, filename, extraction duration
+- Error context and stack traces
+
+HTTP metrics scraping is excluded from logs to reduce noise.
+
+### Metrics (Prometheus)
+See [METRICS.md](../METRICS.md) for full documentation.
+
+**Business metrics**:
+- `invoices_extracted_total{status, content_type}` - Total invoices processed
+- `extraction_duration_seconds{content_type}` - Extraction latency histogram
+- `invoice_size_bytes{content_type}` - File size distribution
+- `active_extractions` - Concurrent extractions gauge
+- `last_extraction_timestamp` - Last successful extraction
+
+**Auto-instrumented**:
+- HTTP request metrics (count, duration, size)
+- Python process metrics (memory, CPU, GC)
+
+## Development
+
+### Requirements
+- Docker & Docker Compose
+- Python 3.11+
+- Tesseract OCR (in container)
+
+### Project Structure
+```
+invoice-automation/
+├── extractor/              # This service
+├── n8n/                    # Workflow automation
+├── ollama/                 # LLM service
+├── docker-compose.local.yml
+└── METRICS.md              # Metrics documentation
+```
+
+## Notes
+
+- OCR is enabled by default for better text extraction
+- Metrics singleton prevents duplicate registration errors
+- SEQ version pinned to 2023.4 for stability
+- Prometheus retention: 7 days (configurable)
 ```
 
 ### Locally
