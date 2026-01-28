@@ -10,7 +10,6 @@ services:
     restart: unless-stopped
     depends_on:
       - extractor
-      - ollama
 
   extractor:
     build: ./extractor
@@ -21,14 +20,6 @@ services:
       - seq
     environment:
       - SEQ_URL=http://seq:5341
-
-  ollama:
-    image: ollama/ollama:latest
-    ports:
-      - "11434:11434"
-    volumes:
-      - ./ollama/ollama-data:/root/.ollama
-    restart: unless-stopped
 
   seq:
     image: datalust/seq:2023.4
