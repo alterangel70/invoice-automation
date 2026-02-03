@@ -12,7 +12,8 @@ from ..domain.entities import Invoice
 from ..domain.exceptions import (
     InvalidInvoiceException,
     ExtractionException,
-    UnsupportedFormatException
+    UnsupportedFormatException,
+    ExtractorBusyException
 )
 from ..application.use_cases import (
     ExtractInvoiceTextUseCase,
@@ -207,6 +208,8 @@ async def extract_invoice(
         raise HTTPException(status_code=400, detail=str(e))
     except InvalidInvoiceException as e:
         raise HTTPException(status_code=400, detail=str(e))
+    except ExtractorBusyException as e:
+        raise HTTPException(status_code=503, detail=str(e))
     except ExtractionException as e:
         raise HTTPException(status_code=500, detail=str(e))
     except Exception as e:
@@ -285,6 +288,8 @@ async def extract_batch_invoices(
         raise HTTPException(status_code=400, detail=str(e))
     except InvalidInvoiceException as e:
         raise HTTPException(status_code=400, detail=str(e))
+    except ExtractorBusyException as e:
+        raise HTTPException(status_code=503, detail=str(e))
     except ExtractionException as e:
         raise HTTPException(status_code=500, detail=str(e))
     except Exception as e:

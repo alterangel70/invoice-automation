@@ -21,3 +21,8 @@ class ExtractionException(DomainException):
 class UnsupportedFormatException(DomainException):
     """Raised when file format is not supported"""
     pass
+
+
+class ExtractorBusyException(DomainException):
+    """Raised when extractor is already processing a request"""
+    pass
