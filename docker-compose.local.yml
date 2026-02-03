@@ -18,8 +18,8 @@ services:
     restart: unless-stopped
     depends_on:
       - seq
-    environment:
-      - SEQ_URL=http://seq:5341
+    env_file:
+      - ./extractor/.env
 
   seq:
     image: datalust/seq:2023.4
@@ -45,6 +45,9 @@ services:
     configs:
       - source: prometheus_config
         target: /etc/prometheus/prometheus.yml
+
+volumes:
+  prometheus_data:
 
 configs:
   prometheus_config:

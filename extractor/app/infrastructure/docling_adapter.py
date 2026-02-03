@@ -93,6 +93,7 @@ class DoclingExtractor(IDocumentExtractor):
                 extracted_text=text,
                 extracted_markdown=markdown,
                 processed_at=datetime.utcnow(),
+                content_hash=invoice.content_hash,
                 metadata={
                     "content_type": invoice.content_type,
                     "ocr_enabled": self.enable_ocr

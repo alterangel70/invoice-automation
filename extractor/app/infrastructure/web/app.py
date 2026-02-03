@@ -9,16 +9,17 @@ from fastapi.middleware.cors import CORSMiddleware
 from prometheus_client import make_asgi_app
 from prometheus_fastapi_instrumentator import Instrumentator
 
+from ...config import config
 from ...interface_adapters.controllers import router
 from ..seq_logger import SeqLogger
 
 
 # Global logger instance
 logger = SeqLogger(
-    seq_url="http://seq:5341",
-    level="INFO",
-    app_name="invoice-extractor-api",
-    fallback_to_console=True
+    seq_url=config.SEQ_URL,
+    level=config.LOG_LEVEL,
+    app_name=f"{config.APP_NAME}-api",
+    fallback_to_console=config.LOG_FALLBACK_TO_CONSOLE
 )
 
 
@@ -79,9 +80,9 @@ def create_app() -> FastAPI:
         FastAPI: Configured FastAPI application instance
     """
     app = FastAPI(
-        title="Invoice Extractor API",
+        title=f"{config.APP_NAME.title()} API",
         description="Extract text from invoice documents using Docling",
-        version="1.0.0",
+        version=config.APP_VERSION,
         docs_url="/docs",
         redoc_url="/redoc"
     )
@@ -90,23 +91,25 @@ def create_app() -> FastAPI:
     app.middleware("http")(log_requests)
     
     # CORS middleware configuration
-    app.add_middleware(
-        CORSMiddleware,
-        allow_origins=["*"],  # Configure appropriately for production
-        allow_credentials=True,
-        allow_methods=["*"],
-        allow_headers=["*"],
-    )
+    if config.CORS_ENABLED:
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=config.CORS_ORIGINS,
+            allow_credentials=True,
+            allow_methods=["*"],
+            allow_headers=["*"],
+        )
     
     # Register all routes from interface adapters
     app.include_router(router)
     
     # Prometheus metrics endpoint
-    metrics_app = make_asgi_app()
-    app.mount("/metrics", metrics_app)
-    
-    # Auto-instrument HTTP metrics
-    Instrumentator().instrument(app).expose(app, include_in_schema=False, endpoint="/metrics-auto")
+    if config.PROMETHEUS_ENABLED:
+        metrics_app = make_asgi_app()
+        app.mount("/metrics", metrics_app)
+        
+        # Auto-instrument HTTP metrics
+        Instrumentator().instrument(app).expose(app, include_in_schema=False, endpoint="/metrics-auto")
     
     logger.info("FastAPI application created successfully")
     

@@ -45,7 +45,8 @@ class ExtractInvoiceTextUseCase:
                 filename=invoice.filename,
                 extracted_text=invoice.extracted_text,
                 extracted_markdown=invoice.extracted_markdown,
-                processed_at=invoice.processed_at
+                processed_at=invoice.processed_at,
+                content_hash=invoice.content_hash
             )
         
         start_time = time.time()
@@ -89,7 +90,16 @@ class ExtractInvoiceTextUseCase:
                 filename=invoice.filename,
                 duration_seconds=round(duration, 3)
             )
-            return result
+            
+            # Return result with content_hash
+            return ExtractionResult(
+                invoice_id=invoice.id,
+                filename=invoice.filename,
+                extracted_text=result.extracted_text,
+                extracted_markdown=result.extracted_markdown,
+                processed_at=invoice.processed_at,
+                content_hash=invoice.content_hash
+            )
         except Exception as e:
             duration = time.time() - start_time
             
